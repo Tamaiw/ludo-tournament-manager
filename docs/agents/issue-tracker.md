@@ -2,6 +2,19 @@
 
 Issues and specs for this repo live as markdown files in `.scratch/`.
 
+**This is the only tracker for the repo.** Feature work, bug reports and
+implementation tickets all live here — do not open GitHub Issues. GitHub Issues
+is enabled on the repository but has never been used; it is not part of this
+project's workflow, and a parallel tracker splits the context that an agent
+needs to pick the work up.
+
+`.scratch/` is committed, so a ticket here is just as publicly visible as a
+GitHub issue would be — there is no visibility to be gained by filing one.
+
+If a defect is reported somewhere else (a GitHub issue, a chat message, a
+code-review comment), fold the analysis into a ticket file here and close the
+original with a pointer to it. One canonical entry, no competing copies.
+
 ## Conventions
 
 - One feature per directory: `.scratch/<feature-slug>/`
