@@ -4,16 +4,22 @@
 
 **Blocked by:** 11 (Bracket preview)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
 - [ ] `internal/core/services/start_tournament.go` with `Handle(ctx, StartTournamentCmd) (Tournament, error)`: orchestrates the steps above. Uses a single DB transaction (the SQLite adapter uses `BEGIN` / `COMMIT`).
-- [ ] `internal/core/services/open_registration.go` with `Handle(ctx, OpenRegistrationCmd)`: status check (`draft` only), update, audit log
-- [ ] `internal/core/services/close_registration.go` with `Handle(ctx, CloseRegistrationCmd)`: status check (`registration_open` only), update, audit log
-- [ ] `internal/core/ports/repository.go` adds `MatchRepository.SaveBatch` (or a transaction-aware Save) and `MatchParticipantRepository.SaveBatch`
-- [ ] `internal/adapters/outbound/sqlite/match_repo.go` and `match_participant_repo.go` implement the above with sqlc-generated batch inserts
-- [ ] `internal/adapters/inbound/http/handlers/tournament.go` adds `OpenRegistrationSubmit`, `CloseRegistrationSubmit`, `StartTournamentSubmit`
-- [ ] `internal/adapters/inbound/http/templates/pages/tournament_show.html` adds the "Start tournament" button (visible to managers, only when `status=registration_open`) and the "Open registration" / "Close registration" buttons (visible to managers, only when applicable)
-- [ ] `internal/adapters/inbound/http/server.go` registers the routes
+- [x] `internal/core/services/open_registration.go` with `Handle(ctx, OpenRegistrationCmd)`: status check (`draft` only), update, audit log
+- [x] `internal/core/services/close_registration.go` with `Handle(ctx, CloseRegistrationCmd)`: status check (`registration_open` only), update, audit log
+- [x] `internal/core/ports/repository.go` adds `MatchRepository.SaveBatch` (or a transaction-aware Save) and `MatchParticipantRepository.SaveBatch`
+- [x] `internal/adapters/outbound/sqlite/match_repo.go` and `match_participant_repo.go` implement the above with sqlc-generated batch inserts
+- [x] `internal/adapters/inbound/http/handlers/tournament.go` adds `OpenRegistrationSubmit`, `CloseRegistrationSubmit`, `StartTournamentSubmit`
+- [x] `internal/adapters/inbound/http/templates/pages/tournament_show.html` adds the "Start tournament" button (visible to managers, only when `status=registration_open`) and the "Open registration" / "Close registration" buttons (visible to managers, only when applicable)
+- [x] `internal/adapters/inbound/http/server.go` registers the routes
 - [ ] Tests at the service layer: `start_tournament_test.go` covers happy path (status transitions, matches and participants persisted, audit log rows, PRNG seed recorded), errors (wrong status, no valid bracket shape, no players), idempotency (second start attempt fails with conflict); `open_registration_test.go` and `close_registration_test.go` cover status checks and audit logging
 - [ ] Tests at the HTTP handler layer: `POST /tournaments/{id}/start` as manager with valid tournament returns 200/302; as non-manager returns 403; on an `in_progress` tournament returns 409; the resulting show page shows the `in_progress` status pill
 - [ ] Manual smoke test: create a tournament, open registration, add 8 players, start; verify the show page now shows the bracket; query the DB to confirm 7 matches (8 players, no byes), 8 `match_participants` rows in round 1, audit log has the `tournament_started` row with `random_seed`
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Opening and closing registration, the start service, the `SaveBatch` repository methods and the show-page buttons are all in place, and starting a tournament writes the `tournament_started` audit row. Two items are not met. `StartTournament` does not use a single database transaction — the `Transactional` port exists in `internal/core/ports/repository.go` but the service never calls it, so a failure partway through leaves a partially persisted bracket. And there are no tests at either layer.

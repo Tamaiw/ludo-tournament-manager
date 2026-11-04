@@ -4,18 +4,24 @@
 
 **Blocked by:** 04 (Dashboard, RequireUser middleware, base layout)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `internal/core/domain/tournament.go` has the `Tournament` struct, `TournamentStatus` enum, `TournamentFormat` enum, lifecycle methods (`OpenRegistration`, `Start`, `Cancel`, `ForceClose`) returning typed errors
-- [ ] `internal/core/services/create_tournament.go` with `Handle(ctx, CreateTournamentCmd) (Tournament, error)`: validates inputs, calls `domain.NewTournament`, persists via `TournamentRepository.Save`, adds creator to `tournament_manager`, writes an audit log row (`tournament_created` is not in the audit enum; the addition of the creator to `tournament_manager` is the action that gets logged as `manager_added` with `actor_id = creator`). Returns the new tournament.
-- [ ] `internal/core/services/list_tournaments.go` with two methods: `ListForUser(ctx, userID)` and `ListPublic(ctx)` — different queries, different visibility filtering
-- [ ] `internal/core/ports/repository.go` adds concrete `TournamentRepository` interface methods (`Save`, `Find`, `ListPublic`, `ListForUser`, `ListManagedBy`, `ListPlayingIn`)
-- [ ] `internal/adapters/outbound/sqlite/tournament_repo.go` implements `TournamentRepository` (sqlc-generated or hand-written with sqlx; whichever the W9 decision lands on)
-- [ ] `internal/adapters/outbound/sqlite/tournament_manager_repo.go` implements `TournamentManagerRepository`
-- [ ] `internal/adapters/outbound/sqlite/audit_log_repo.go` implements `AuditLogRepository` with `Insert` and `ListByTournament`
-- [ ] `internal/adapters/inbound/http/handlers/tournament.go` has `NewTournamentPage`, `CreateTournamentSubmit`, `ListMyTournaments` (dashboard data), `ListPublicTournaments` (index)
-- [ ] `internal/adapters/inbound/http/templates/pages/{tournament_new,index,dashboard}.html` render the forms and lists
-- [ ] `internal/adapters/inbound/http/server.go` registers the new routes
+- [x] `internal/core/domain/tournament.go` has the `Tournament` struct, `TournamentStatus` enum, `TournamentFormat` enum, lifecycle methods (`OpenRegistration`, `Start`, `Cancel`, `ForceClose`) returning typed errors
+- [x] `internal/core/services/create_tournament.go` with `Handle(ctx, CreateTournamentCmd) (Tournament, error)`: validates inputs, calls `domain.NewTournament`, persists via `TournamentRepository.Save`, adds creator to `tournament_manager`, writes an audit log row (`tournament_created` is not in the audit enum; the addition of the creator to `tournament_manager` is the action that gets logged as `manager_added` with `actor_id = creator`). Returns the new tournament.
+- [x] `internal/core/services/list_tournaments.go` with two methods: `ListForUser(ctx, userID)` and `ListPublic(ctx)` — different queries, different visibility filtering
+- [x] `internal/core/ports/repository.go` adds concrete `TournamentRepository` interface methods (`Save`, `Find`, `ListPublic`, `ListForUser`, `ListManagedBy`, `ListPlayingIn`)
+- [x] `internal/adapters/outbound/sqlite/tournament_repo.go` implements `TournamentRepository` (sqlc-generated or hand-written with sqlx; whichever the W9 decision lands on)
+- [x] `internal/adapters/outbound/sqlite/tournament_manager_repo.go` implements `TournamentManagerRepository`
+- [x] `internal/adapters/outbound/sqlite/audit_log_repo.go` implements `AuditLogRepository` with `Insert` and `ListByTournament`
+- [x] `internal/adapters/inbound/http/handlers/tournament.go` has `NewTournamentPage`, `CreateTournamentSubmit`, `ListMyTournaments` (dashboard data), `ListPublicTournaments` (index)
+- [x] `internal/adapters/inbound/http/templates/pages/{tournament_new,index,dashboard}.html` render the forms and lists
+- [x] `internal/adapters/inbound/http/server.go` registers the new routes
 - [ ] Tests at the service layer: `create_tournament_test.go` covers validation (empty name → error, too-long name → error, defaults applied), persistence, audit log row written with correct `actor_id` / `action=manager_added` / `before=null` / `after={manager_id: ...}`; `list_tournaments_test.go` covers the user / public split (private tournaments don't show in public list)
 - [ ] Tests at the HTTP handler layer: `GET /tournaments/new` requires auth, renders form with CSRF; `POST /tournaments` with valid data creates and redirects to `/tournaments/{id}` (T06 will build the show page; for now redirect to a placeholder or the dashboard with a flash); `GET /` for an anonymous user shows the empty public index
-- [ ] Manual smoke test: sign in as the seeded manager, create a tournament, see it on the dashboard, sign out, see the (still empty) public index at `/`
+- [x] Manual smoke test: sign in as the seeded manager, create a tournament, see it on the dashboard, sign out, see the (still empty) public index at `/`
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Tournament CRUD, the public index, the dashboard list, the three repositories and the audit-log row written for the creator's `manager_added` entry are all in place. Creating a tournament through the form works and redirects to the show page. Neither of the two test items exists.

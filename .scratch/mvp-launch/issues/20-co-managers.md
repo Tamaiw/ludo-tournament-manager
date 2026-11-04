@@ -4,14 +4,20 @@
 
 **Blocked by:** 05 (Tournament CRUD + public index)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `internal/core/services/add_manager.go` with `Handle(ctx, AddManagerCmd)`: validates the actor is a manager; validates the target user exists; inserts into `tournament_manager`; writes audit log
-- [ ] `internal/core/services/remove_manager.go` with `Handle(ctx, RemoveManagerCmd)`: validates the actor is a manager; validates the actor is not removing themselves unless the tournament is `cancelled`; deletes the row; writes audit log
-- [ ] `internal/core/ports/repository.go` adds `TournamentManagerRepository.Add`, `Remove`, `ListByTournament`, `IsManager` (already partially there from T05; extend as needed)
-- [ ] `internal/adapters/inbound/http/handlers/tournament.go` adds `AddManagerSubmit`, `RemoveManagerSubmit`
-- [ ] `internal/adapters/inbound/http/templates/pages/tournament_show.html` adds the manager section (or `fragments/managers_section.html`) listing current managers and the add/remove forms
-- [ ] `internal/adapters/inbound/http/server.go` registers the routes with `RequireTournamentRole.For(RoleManager)`
+- [x] `internal/core/services/add_manager.go` with `Handle(ctx, AddManagerCmd)`: validates the actor is a manager; validates the target user exists; inserts into `tournament_manager`; writes audit log
+- [x] `internal/core/services/remove_manager.go` with `Handle(ctx, RemoveManagerCmd)`: validates the actor is a manager; validates the actor is not removing themselves unless the tournament is `cancelled`; deletes the row; writes audit log
+- [x] `internal/core/ports/repository.go` adds `TournamentManagerRepository.Add`, `Remove`, `ListByTournament`, `IsManager` (already partially there from T05; extend as needed)
+- [x] `internal/adapters/inbound/http/handlers/tournament.go` adds `AddManagerSubmit`, `RemoveManagerSubmit`
+- [x] `internal/adapters/inbound/http/templates/pages/tournament_show.html` adds the manager section (or `fragments/managers_section.html`) listing current managers and the add/remove forms
+- [x] `internal/adapters/inbound/http/server.go` registers the routes with `RequireTournamentRole.For(RoleManager)`
 - [ ] Tests at the service layer: `add_manager_test.go` (happy path, double-add is a no-op or error, non-manager actor, audit log); `remove_manager_test.go` (happy path, self-removal blocked unless cancelled, audit log)
 - [ ] Tests at the HTTP handler layer: the full flows; the self-removal block returns 409 with the right message
 - [ ] Manual smoke test: as manager A, add manager B; sign in as B, see the tournament on B's dashboard with full manager actions; as A, remove B; sign in as B, the tournament is no longer on B's dashboard
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Adding and removing co-managers are implemented with audit rows, the self-removal guard, the handlers, the show-page section and the manager-gated routes. Neither test item exists.

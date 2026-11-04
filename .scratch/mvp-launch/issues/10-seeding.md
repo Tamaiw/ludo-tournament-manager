@@ -4,14 +4,20 @@
 
 **Blocked by:** 06 (Tournament settings, visibility, registration mode, show page), 08 (Roster management)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `internal/core/services/edit_seed.go` with `Handle(ctx, EditSeedCmd)`: validates the tournament status (`draft` or `registration_open`); validates the seed is in range and unique within the tournament; updates `tournament_player.seed`; writes audit log (`seed_changed` with `before` and `after`).
+- [x] `internal/core/services/edit_seed.go` with `Handle(ctx, EditSeedCmd)`: validates the tournament status (`draft` or `registration_open`); validates the seed is in range and unique within the tournament; updates `tournament_player.seed`; writes audit log (`seed_changed` with `before` and `after`).
 - [ ] `internal/core/domain/seed.go` (or fold into tournament.go) has a `GenerateSeeds(players, prngSeed int) (seeds, error)` pure function: players with non-null seeds stay, players with null seeds get assigned by PRNG order; the function returns the full ordered list and the PRNG seed used (so the caller can record it).
-- [ ] `internal/core/ports/clock.go` is unchanged from T01 (already declared)
-- [ ] `internal/adapters/inbound/http/handlers/player.go` adds `EditSeedSubmit` (htmx-friendly: returns the updated row fragment)
+- [x] `internal/core/ports/clock.go` is unchanged from T01 (already declared)
+- [x] `internal/adapters/inbound/http/handlers/player.go` adds `EditSeedSubmit` (htmx-friendly: returns the updated row fragment)
 - [ ] `internal/adapters/inbound/http/templates/fragments/roster_table.html` and `pages/tournament_roster.html` show the seed column with an inline edit form per row
-- [ ] `internal/adapters/inbound/http/server.go` registers the seed-edit route
+- [x] `internal/adapters/inbound/http/server.go` registers the seed-edit route
 - [ ] Tests at the service layer: `edit_seed_test.go` covers happy path, out-of-range seed, duplicate seed, status check, audit log. `seed_generator_test.go` covers determinism (same PRNG seed → same output), manager-assigned seeds preserved, null seeds filled in, audit log captures PRNG seed.
 - [ ] Tests at the HTTP handler layer: `POST /tournaments/{id}/roster/{playerID}/seed` as manager updates and returns the new row fragment; as a non-manager returns 403; on an `in_progress` tournament returns 409 (locked)
 - [ ] Manual smoke test: add 4 players to a tournament; edit seeds to 2, 4, 1, 3; refresh roster; verify seeds persisted; start the tournament (T12 will trigger); verify the bracket ordering reflects the seeds
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Seed editing works: the service validates the tournament status, writes the `seed_changed` audit row with before/after, and the handler returns the updated row. `ports/clock.go` is untouched, as the ticket expects. Two items are not met. There is no pure `GenerateSeeds` function in the domain package — the PRNG ordering lives in the services package. And there is no `fragments/roster_table.html`; the seed column and its inline edit form live directly in `pages/tournament_roster.html`. Neither test item exists.

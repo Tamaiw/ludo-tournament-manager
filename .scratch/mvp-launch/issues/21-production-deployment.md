@@ -4,14 +4,20 @@
 
 **Blocked by:** 16 (WebSocket hub, per-tournament rooms, Broadcaster port, htmx-on-ws bracket updates)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `deploy/Dockerfile`: multi-stage, builder uses `golang:1.26-alpine`, runs `go build -o /out/server ./cmd/server` and `go build -o /out/seed ./cmd/seed`; final image is `alpine:3.X` with the two binaries copied in, the `data` user created, `/data` as `VOLUME`, `EXPOSE 8080`, `ENTRYPOINT ["/server"]` for the `app` service and `["/seed"]` for the `seed` service
-- [ ] `deploy/Caddyfile`: `{ hosts }` block with the auto-HTTPS on, `reverse_proxy app:8080`, HTTP→HTTPS redirect; uses the `{$PUBLIC_URL}` env var
-- [ ] `deploy/docker-compose.yml`: three services (`app`, `caddy`, `seed`) sharing the image (`build: .`), the env_file (`.env`), and the bind-mount (`./data:/data`); `caddy` also mounts `./Caddyfile:/etc/caddy/Caddyfile:ro`; `app` and `seed` depend on the `data` directory existing
-- [ ] `.env.example` at the repo root: every required variable with placeholder values and a one-line comment per variable
-- [ ] `.gitignore` excludes `.env` and `data/` (the SQLite bind-mount target)
-- [ ] `docs/deploy.md`: full first-run guide, update guide, dev-loop guide, troubleshooting (cookie not set → check `COOKIE_SECURE`; email not arriving → check Mailpit; etc.)
+- [x] `deploy/Dockerfile`: multi-stage, builder uses `golang:1.26-alpine`, runs `go build -o /out/server ./cmd/server` and `go build -o /out/seed ./cmd/seed`; final image is `alpine:3.X` with the two binaries copied in, the `data` user created, `/data` as `VOLUME`, `EXPOSE 8080`, `ENTRYPOINT ["/server"]` for the `app` service and `["/seed"]` for the `seed` service
+- [x] `deploy/Caddyfile`: `{ hosts }` block with the auto-HTTPS on, `reverse_proxy app:8080`, HTTP→HTTPS redirect; uses the `{$PUBLIC_URL}` env var
+- [x] `deploy/docker-compose.yml`: three services (`app`, `caddy`, `seed`) sharing the image (`build: .`), the env_file (`.env`), and the bind-mount (`./data:/data`); `caddy` also mounts `./Caddyfile:/etc/caddy/Caddyfile:ro`; `app` and `seed` depend on the `data` directory existing
+- [x] `.env.example` at the repo root: every required variable with placeholder values and a one-line comment per variable
+- [x] `.gitignore` excludes `.env` and `data/` (the SQLite bind-mount target)
+- [x] `docs/deploy.md`: full first-run guide, update guide, dev-loop guide, troubleshooting (cookie not set → check `COOKIE_SECURE`; email not arriving → check Mailpit; etc.)
 - [ ] `cmd/seed/main.go` (from T02) extended: reads `.env` if present (in addition to explicit flags), prints "first manager created: {email}" on success
 - [ ] Manual end-to-end test on a fresh VPS (or a Docker-based simulation): `git clone`, env, seed, `up -d --build`, sign in via the public URL over HTTPS, create a tournament, see the public page
 - [ ] Verification: the binary runs in a container with `docker exec -it <container> /bin/sh`; the SQLite file is at `/data/ludo.db` and is host-accessible at `./data/ludo.db`; Caddy issues a Let's Encrypt cert on first request
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+The multi-stage Dockerfile, the Caddyfile, the three-service compose file, `.env.example`, `.gitignore` and the deploy guide are all in place. The builder image was `golang:1.23-alpine` while `backend/go.mod` requires Go 1.26 — the official images pin `GOTOOLCHAIN=local`, so the image build failed outright; the builder is now `golang:1.26-alpine` and the image builds and runs. The seed CLI does not read `.env`. The end-to-end test on a public VPS and the Let's Encrypt half of the verification item were not performed.

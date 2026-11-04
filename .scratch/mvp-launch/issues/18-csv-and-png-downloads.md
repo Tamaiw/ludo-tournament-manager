@@ -4,15 +4,21 @@
 
 **Blocked by:** 13 (Match page, record and mark in-progress)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `internal/core/services/export_bracket_csv.go` with `Handle(ctx, ExportBracketCSVCmd) (csv string, error)`: queries the bracket (matches + participants + player names), formats as RFC 4180 CSV
-- [ ] `internal/core/services/export_bracket_png.go` with `Handle(ctx, ExportBracketPNGCmd) (png bytes, error)`: builds the SVG (the same template the HTML uses, just standalone), renders to PNG
-- [ ] `internal/core/ports/repository.go` adds `MatchRepository.GetByTournamentWithParticipants(tournamentID)` returning a single denormalised result
-- [ ] `internal/adapters/outbound/sqlite/match_repo.go` implements the above
-- [ ] `internal/adapters/inbound/http/handlers/download.go` has `DownloadCSV`, `DownloadPNG` — both set `Content-Type` and `Content-Disposition` correctly
-- [ ] The tournament show page has download links in the manager / spectator toolbar
-- [ ] `internal/adapters/inbound/http/server.go` registers the routes with the same auth chain as the show page
+- [x] `internal/core/services/export_bracket_csv.go` with `Handle(ctx, ExportBracketCSVCmd) (csv string, error)`: queries the bracket (matches + participants + player names), formats as RFC 4180 CSV
+- [x] `internal/core/services/export_bracket_png.go` with `Handle(ctx, ExportBracketPNGCmd) (png bytes, error)`: builds the SVG (the same template the HTML uses, just standalone), renders to PNG
+- [x] `internal/core/ports/repository.go` adds `MatchRepository.GetByTournamentWithParticipants(tournamentID)` returning a single denormalised result
+- [x] `internal/adapters/outbound/sqlite/match_repo.go` implements the above
+- [x] `internal/adapters/inbound/http/handlers/download.go` has `DownloadCSV`, `DownloadPNG` — both set `Content-Type` and `Content-Disposition` correctly
+- [x] The tournament show page has download links in the manager / spectator toolbar
+- [x] `internal/adapters/inbound/http/server.go` registers the routes with the same auth chain as the show page
 - [ ] Tests at the service layer: `export_bracket_csv_test.go` covers the CSV formatting (commas, quotes, newlines in player names are escaped correctly, empty slots render as empty cells); `export_bracket_png_test.go` covers the PNG being a valid PNG (check the magic bytes) and being non-empty
 - [ ] Tests at the HTTP handler layer: `GET /tournaments/{id}/download.csv` returns 200 with `Content-Type: text/csv` and the expected body for a known bracket; `download.png` returns 200 with `Content-Type: image/png`; an unauthorized request returns 401/403 per the visibility matrix
 - [ ] Manual smoke test: with a tournament in progress, click "Download CSV", open in a spreadsheet; click "Download PNG", open in an image viewer; verify the bracket matches the show page
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Both exports are implemented, the repository returns the denormalised bracket, the handlers set `Content-Type` and `Content-Disposition` correctly (`text/csv; charset=utf-8` and `image/png`), and the show page links to both. Neither test item exists.

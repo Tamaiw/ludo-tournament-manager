@@ -4,12 +4,18 @@
 
 **Blocked by:** 21 (Production deployment)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `deploy/scripts/backup.sh`: a bash script with `set -euo pipefail`, the three steps above, an `EMAIL_ALERT_TO` env var (optional) that pipes the integrity-check failure to `mail` or `sendmail` (or to the SMTP relay via a one-liner)
-- [ ] `docs/deploy.md` adds a "Backups" section: install the cron, verify the script runs, restore procedure
-- [ ] `docs/deploy.md` adds a "Disaster recovery" section: `git clone` on a fresh box → `cp .env.example .env && $EDITOR .env` → `docker compose -f deploy/docker-compose.yml run --rm --build seed --email ... --password ...` (re-running the seed on a fresh DB is fine — it errors out if the user already exists, but that's the desired behaviour during recovery: seed a new first manager, then restore the data file with the real users)
-- [ ] A `Makefile` target at the repo root (optional): `make backup` (runs the script locally) and `make restore DATE=YYYY-MM-DD` (does the `cp` + restart) — keep them as thin wrappers over the script
-- [ ] Manual test: run the script against the dev SQLite file at `./data/ludo.db`; verify a backup file appears in `./backups/`; verify the integrity check passes; verify old backups get cleaned up after 30 days (use `touch -d` to fake the mtime for the test)
+- [x] `deploy/scripts/backup.sh`: a bash script with `set -euo pipefail`, the three steps above, an `EMAIL_ALERT_TO` env var (optional) that pipes the integrity-check failure to `mail` or `sendmail` (or to the SMTP relay via a one-liner)
+- [x] `docs/deploy.md` adds a "Backups" section: install the cron, verify the script runs, restore procedure
+- [x] `docs/deploy.md` adds a "Disaster recovery" section: `git clone` on a fresh box → `cp .env.example .env && $EDITOR .env` → `docker compose -f deploy/docker-compose.yml run --rm --build seed --email ... --password ...` (re-running the seed on a fresh DB is fine — it errors out if the user already exists, but that's the desired behaviour during recovery: seed a new first manager, then restore the data file with the real users)
+- [x] A `Makefile` target at the repo root (optional): `make backup` (runs the script locally) and `make restore DATE=YYYY-MM-DD` (does the `cp` + restart) — keep them as thin wrappers over the script
+- [x] Manual test: run the script against the dev SQLite file at `./data/ludo.db`; verify a backup file appears in `./backups/`; verify the integrity check passes; verify old backups get cleaned up after 30 days (use `touch -d` to fake the mtime for the test)
 - [ ] Verification: the script is idempotent (running it twice in a row produces two snapshot files with the same content modulo timestamps); a corrupt backup is detected and the operator is alerted
 - [ ] Documentation note: explain the upgrade path to restic + B2 or Litestream — what to change in the script and the cron line, what stays the same
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+The backup script and the `make backup` / `make restore` wrappers are in place, and the deploy guide has both the Backups and the Disaster recovery sections. Verified by hand: a snapshot appears in `./backups/`, `PRAGMA integrity_check` returns `ok`, the snapshot contains the expected users, and a restore puts the database back. The idempotency-and-corruption-detection item was only half-verified — running twice works, but a deliberately corrupt database was not exercised. The upgrade-path note to restic / B2 / Litestream is not in the guide.

@@ -4,16 +4,22 @@
 
 **Blocked by:** 03 (Sign-in / sign-out)
 
-**Status:** ready-for-agent
+**Status:** partially-done
 
-- [ ] `internal/core/services/change_password.go` with `Handle(ctx, ChangePasswordCmd)`: validates the current password, validates the new password (length, confirmation), hashes the new password, updates `users.password_hash`, calls `Sessions.RenewToken` (privilege change), writes audit log
-- [ ] `internal/core/services/request_password_reset.go` with `Handle(ctx, RequestPasswordResetCmd)`: manager-only authorization (the actor is a manager of some tournament; in v1, any manager can reset any user's password — the spec says manager-issued, not tournament-scoped); generates token, stores hash, calls `EmailSender.SendPasswordReset`
-- [ ] `internal/core/services/redeem_password_reset.go` with `Handle(ctx, RedeemPasswordResetCmd)`: validates the token (`kind=password_reset`, not used, not expired), looks up the user by `auth_tokens.email`, updates `password_hash`, marks `used_at`, writes audit log
-- [ ] `internal/adapters/outbound/smtp/email_sender.go` adds `SendPasswordReset(ctx, toEmail, resetURL, requesterName) error`
-- [ ] `internal/adapters/inbound/http/handlers/auth.go` adds `ChangePasswordPage`, `ChangePasswordSubmit`
-- [ ] `internal/adapters/inbound/http/handlers/invite.go` (or a new `password_reset.go`) adds `RedeemPasswordResetPage`, `RedeemPasswordResetSubmit`, and the manager-side `RequestPasswordResetSubmit`
-- [ ] `internal/adapters/inbound/http/templates/pages/{change_password,password_reset}.html` render the forms with `{{ .CSRFField }}`
+- [x] `internal/core/services/change_password.go` with `Handle(ctx, ChangePasswordCmd)`: validates the current password, validates the new password (length, confirmation), hashes the new password, updates `users.password_hash`, calls `Sessions.RenewToken` (privilege change), writes audit log
+- [x] `internal/core/services/request_password_reset.go` with `Handle(ctx, RequestPasswordResetCmd)`: manager-only authorization (the actor is a manager of some tournament; in v1, any manager can reset any user's password — the spec says manager-issued, not tournament-scoped); generates token, stores hash, calls `EmailSender.SendPasswordReset`
+- [x] `internal/core/services/redeem_password_reset.go` with `Handle(ctx, RedeemPasswordResetCmd)`: validates the token (`kind=password_reset`, not used, not expired), looks up the user by `auth_tokens.email`, updates `password_hash`, marks `used_at`, writes audit log
+- [x] `internal/adapters/outbound/smtp/email_sender.go` adds `SendPasswordReset(ctx, toEmail, resetURL, requesterName) error`
+- [x] `internal/adapters/inbound/http/handlers/auth.go` adds `ChangePasswordPage`, `ChangePasswordSubmit`
+- [x] `internal/adapters/inbound/http/handlers/invite.go` (or a new `password_reset.go`) adds `RedeemPasswordResetPage`, `RedeemPasswordResetSubmit`, and the manager-side `RequestPasswordResetSubmit`
+- [x] `internal/adapters/inbound/http/templates/pages/{change_password,password_reset}.html` render the forms with `{{ .CSRFField }}`
 - [ ] `internal/adapters/inbound/http/server.go` registers the routes; the user dropdown in the header has a "Change password" link
 - [ ] Tests at the service layer: `change_password_test.go` (happy path, wrong current password, mismatch, audit log + session renew); `request_password_reset_test.go` (token generated, hash stored, email sent); `redeem_password_reset_test.go` (happy path, used token error, expired token error, wrong kind error, audit log)
 - [ ] Tests at the HTTP handler layer: full flows for change-password and password-reset, including 410 on reuse and 403 on manager-only endpoints as a non-manager
 - [ ] Manual smoke test: sign in, change password, sign in again with the new password; as manager, request a password reset for another user; check Mailpit; click the link; set a new password; sign in as that user with the new password
+
+## Verification
+
+*Swept 2026-11-04 against `f5cc62f` on `feat/mvp-launch`.*
+
+Changing one's own password, issuing a reset, redeeming it and the `SendPasswordReset` email are all implemented. Two items are not met. The header has no "Change password" link — `layouts/header.html` links only to the dashboard and sign-in. And the reset link does not work for the person it is meant for: `/password-resets/{token}` is registered inside the `RequireUser` group, so a user who has been locked out and cannot sign in gets 401 on the link in their email. See ticket 24.
