@@ -3,7 +3,10 @@
 # This Dockerfile produces both the app and seed binaries in a single image;
 # the dev/prod compose files select which one to run via the command override.
 
-ARG GO_VERSION=1.23
+# Must satisfy the `go` directive in backend/go.mod (currently 1.26.0).
+# The official golang images pin GOTOOLCHAIN=local, so a builder older than
+# the go.mod requirement fails with "go.mod requires go >= 1.26.0".
+ARG GO_VERSION=1.26
 
 FROM golang:${GO_VERSION}-alpine AS builder
 WORKDIR /src

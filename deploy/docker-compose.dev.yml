@@ -1,5 +1,20 @@
-# Dev docker-compose. Runs Mailpit for local SMTP capture.
-# The Go binary itself runs on the host: `cd backend && go run ./cmd/server`.
+# Dev docker-compose. Runs Mailpit for local SMTP capture, and optionally the
+# app itself.
+#
+# Two modes, both cross-platform (Windows + Linux; Docker Desktop / Docker Engine):
+#
+#   1. Split runtime (default, matches ADR 0004) — Mailpit only, server on the host:
+#        docker compose -f deploy/docker-compose.dev.yml up -d
+#        make server            # or: ./make.ps1 server  (Windows)
+#
+#   2. Fully containerised — app + Mailpit, identical command on every OS:
+#        docker compose -f deploy/docker-compose.dev.yml --profile app up -d --build
+#        # app  -> http://localhost:8080
+#        # mail -> http://localhost:8025
+#
+# In both modes the SQLite file is the host file ./data/ludo.db, bind-mounted
+# into the container at /data/ludo.db — so `sqlite3 data/ludo.db ...` works from
+# the host and the host-side backup script snapshots the live database.
 
 services:
   mailpit:
@@ -9,5 +24,46 @@ services:
       - "1025:1025"   # SMTP
       - "8025:8025"   # Web UI
 
-networks:
-  default:
+  app:
+    profiles: [app]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ludo-tournament-manager:dev
+    restart: unless-stopped
+    environment:
+      - APP_ENV=development
+      - PORT=8080
+      - COOKIE_SECURE=false
+      - DB_PATH=/data/ludo.db
+      # Fixed dev key so container restarts don't invalidate open sessions.
+      # Production must override this with a real random value.
+      - SESSION_KEY=dev-only-session-key-0123456789abcdef
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_FROM=dev@example.com
+      - PUBLIC_URL=http://localhost:8080
+    volumes:
+      - ../data:/data
+    ports:
+      - "8080:8080"
+    # Runs as root so the bind-mounted ./data is writable on Linux hosts, where
+    # the host directory is not owned by the image's unprivileged user.
+    # Dev-only: the production compose file keeps the image's own user.
+    user: "0:0"
+    depends_on:
+      - mailpit
+
+  seed:
+    profiles: [seed]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ludo-tournament-manager:dev
+    entrypoint: ["/app/seed"]
+    environment:
+      - APP_ENV=development
+      - DB_PATH=/data/ludo.db
+    volumes:
+      - ../data:/data
+    user: "0:0"

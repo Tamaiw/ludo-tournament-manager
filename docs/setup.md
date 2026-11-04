@@ -6,12 +6,18 @@ Setup guide for installing all developer software required before working on the
 
 | Tool | Why | Verify |
 |------|-----|--------|
-| Go 1.23+ | Backend language | `go version` |
+| Go 1.26+ | Backend language (`go.mod` requires 1.26.0) | `go version` |
 | Docker + Compose | Local dev (app + Mailpit) | `docker --version` and `docker compose version` |
 | Git | Version control | `git --version` |
 | VS Code + Go extension | Editor + gopls (Go language server) | `code --version` and `gopls --version` |
 | SQLite CLI | Inspect / back up the DB | `sqlite3 --version` |
-| GNU Make | Run helper scripts (optional) | `make --version` |
+| GNU Make *or* PowerShell | Run helper scripts (optional) | `make --version` or `pwsh -v` |
+
+> **Task runner.** On Linux/macOS use `make <target>`. On Windows use
+> `./make.ps1 <target>` — a PowerShell mirror of the Makefile with identical
+> targets, semantics and paths. It needs nothing beyond the Windows PowerShell
+> 5.1 that ships with the OS: no WSL and no GNU Make required. Keep the two in
+> sync when adding a target.
 
 ## Linux
 
@@ -86,15 +92,28 @@ sudo apt install sqlite3      # or distro equivalent
 
 Verify: `sqlite3 --version`
 
-### Make (optional)
+### Make / PowerShell (optional)
 
-Usually pre-installed. If not:
+On Linux and macOS, `make` is usually pre-installed:
 
 ```bash
-sudo apt install make
+sudo apt install make   # or distro equivalent
 ```
 
 Verify: `make --version`
+
+On Windows, skip GNU Make entirely and use the bundled PowerShell runner —
+`./make.ps1 <target>` mirrors every `make` target, so the workflow is identical
+on both platforms:
+
+```powershell
+.\make.ps1 help
+.\make.ps1 build
+.\make.ps1 server
+```
+
+Verify: `pwsh -v` (PowerShell 7) or `powershell -v` (Windows PowerShell 5.1).
+Both are supported; the script targets 5.1 as the baseline.
 
 ## Windows
 
@@ -142,29 +161,45 @@ Download the `sqlite-tools-win-x64` zip from <https://www.sqlite.org/download.ht
 
 Verify: `sqlite3 --version` in PowerShell.
 
-### Make (optional)
+### Task runner
+
+No GNU Make needed on Windows. The repo ships `make.ps1`, a PowerShell mirror of
+the Makefile with identical targets and semantics:
 
 ```powershell
-choco install make
-# or use Git Bash which includes make
+.\make.ps1 help
 ```
 
-Verify: `make --version`
+Verify: `.\make.ps1 help` prints the target list.
+
+If PowerShell refuses to run the script, either unblock the file (Git marks
+cloned scripts as downloaded) or relax the policy for your user:
+
+```powershell
+Get-ChildItem -Recurse -Include *.ps1 | Unblock-File
+# or, per-process:
+powershell -ExecutionPolicy Bypass -File .\make.ps1 help
+```
+
+If you prefer GNU Make, `choco install make` also works — the Makefile is
+unchanged and stays the reference implementation.
 
 ## Verification (both OSes)
 
 After installing, all of these should succeed:
 
 ```bash
-go version              # go1.23+ (any OS/arch)
+go version              # go1.26+ (any OS/arch)
 docker --version        # 20+
 docker compose version  # v2+
 git --version           # 2+
 code --version          # 1.7X+
 gopls --version         # v0.40+ (auto-installed by Go extension)
 sqlite3 --version       # 3.4X+
-make --version          # 4+ (optional)
+make --version          # 4+ (optional — Linux/macOS)
 ```
+
+On Windows, substitute `.\make.ps1 help` for `make --version`.
 
 ## After setup — repo smoke test
 
@@ -173,12 +208,92 @@ Clone the repo and verify the toolchain end-to-end:
 ```bash
 git clone <repo>
 cd ludo-tournament-manager
-docker compose up -d                  # Mailpit container starts
-cd backend && go test ./...           # toolchain compiles the (empty) module
-cd .. && sqlite3 :memory: ".version"  # SQLite CLI responds
+
+# Builds and runs the whole test suite.
+make test               # or: .\make.ps1 test  (Windows)
+
+# Toolchain compiles and links both binaries.
+make build              # or: .\make.ps1 build
+
+# SQLite CLI responds.
+sqlite3 :memory: ".version"
+
+# Docker stack comes up (Mailpit only).
+docker compose -f deploy/docker-compose.dev.yml up -d
+```
+
+On Windows the equivalent is:
+
+```powershell
+git clone <repo>
+cd ludo-tournament-manager
+.\make.ps1 test
+.\make.ps1 build
+sqlite3 :memory: ".version"
+docker compose -f deploy/docker-compose.dev.yml up -d
 ```
 
 If all of the above work, the developer environment is ready. The next step depends on the state of the wayfinder map: when the remaining frontier tickets close, real implementation can begin.
+
+## Running the app
+
+Three ways to start it, in increasing order of "everything is in a container".
+All three work identically on Windows and Linux.
+
+### 1. Host binary + Docker Mailpit (default)
+
+The Go server runs on the host; Mailpit captures outgoing email.
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml up -d
+make server
+```
+
+```powershell
+docker compose -f deploy/docker-compose.dev.yml up -d
+.\make.ps1 server
+```
+
+### 2. Everything in Docker
+
+The same command on every OS. The app is served at
+<http://localhost:8080>, Mailpit at <http://localhost:8025>.
+
+```bash
+make docker-up
+```
+
+```powershell
+.\make.ps1 docker-up
+```
+
+### 3. Fully local, no Docker
+
+No email capture — invites and password resets will fail with a connection
+error, everything else works.
+
+```bash
+make server
+```
+
+```powershell
+.\make.ps1 server
+```
+
+### Creating the first manager
+
+Required before you can sign in. Both the server and the seed CLI read and
+write the same database at `./data/ludo.db`:
+
+```bash
+make seed EMAIL=dev@example.com PW='correct horse battery staple' NAME='Dev Manager'
+```
+
+```powershell
+.\make.ps1 seed -Email dev@example.com -Password 'correct horse battery staple' -Name 'Dev Manager'
+```
+
+Then open <http://localhost:8080/sign-in>.
 
 ## Notes for AI agents
 

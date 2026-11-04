@@ -1,0 +1,21 @@
+# Line endings — the repo must behave identically on Windows and Linux.
+#
+# Git's `core.autocrlf=true` (the Windows default) rewrites LF to CRLF on
+# checkout, which breaks the files below. Pin them explicitly so a Windows
+# clone and a Linux clone run the same commands.
+
+# Shell scripts MUST be LF. A CRLF shebang makes `env bash` fail with
+# "bad interpreter: /usr/bin/env bash^M".
+*.sh text eol=lf
+
+# GNU make reads the Makefile literally; a stray CR would otherwise end up
+# inside recipe lines and break every target.
+Makefile text eol=lf
+*.mk text eol=lf
+
+# Container build inputs.
+Dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+
+# PowerShell is a Windows-native format; CRLF is the convention there.
+*.ps1 text eol=crlf
